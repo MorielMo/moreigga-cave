@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Platform {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  name            String
+  category        String        @default("survey")
+  payoutMethod    String?
+  minPayoutCents  Int?
+  avgRewardCents  Int?
+  avgMinutes      Int?
+  region          String        @default("US")
+  reputation      String?
+  joinUrl         String?
+  termsUrl        String?
+  notes           String?
+  verified        Boolean       @default(false)
+  active          Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  opportunities   Opportunity[]
+  completions     Completion[]
+  payouts         Payout[]
+}
+
+model Opportunity {
+  id           String      @id @default(cuid())
+  platformId   String
+  platform     Platform    @relation(fields: [platformId], references: [id], onDelete: Cascade)
+  title        String
+  rewardCents  Int
+  estMinutes   Int?
+  category     String?
+  url          String?
+  source       String      @default("manual")
+  status       String      @default("queued")
+  priority     Int         @default(0)
+  expiresAt    DateTime?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  notes        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  completion   Completion?
+
+  @@index([status])
+  @@index([platformId])
+  @@index([createdAt])
+}
+
+model Completion {
+  id            String      @id @default(cuid())
+  platformId    String
+  platform      Platform    @relation(fields: [platformId], references: [id], onDelete: Cascade)
+  opportunityId String?     @unique
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  title         String
+  rewardCents   Int
+  minutesSpent  Int?
+  status        String      @default("pending")
+  rewardStatus  String      @default("pending")
+  completedAt   DateTime    @default(now())
+  approvedAt    DateTime?
+  paidAt        DateTime?
+  reference     String?
+  notes         String?
+  payoutId      String?
+  payout        Payout?     @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+
+  @@index([completedAt])
+  @@index([platformId])
+  @@index([rewardStatus])
+}
+
+model Payout {
+  id           String       @id @default(cuid())
+  platformId   String
+  platform     Platform     @relation(fields: [platformId], references: [id], onDelete: Cascade)
+  amountCents  Int
+  status       String       @default("available")
+  method       String?
+  destination  String?
+  requestedAt  DateTime?
+  paidAt       DateTime?
+  reference    String?
+  notes        String?
+  createdAt    DateTime     @default(now())
+  completions  Completion[]
+
+  @@index([platformId])
+  @@index([status])
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  kind      String
+  message   String
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Profile {
+  id                String   @id @default("primary")
+  fullName          String
+  firstName         String?
+  lastName          String?
+  age               Int?
+  email             String
+  phone             String?
+  country           String   @default("United States")
+  state             String?
+  city              String?
+  zip               String?
+  gender            String?
+  ethnicity         String?
+  employment        String?
+  education         String?
+  householdIncome   String?
+  maritalStatus     String?
+  children          String?
+  homeowner         String?
+  industry          String?
+  jobTitle          String?
+  updatedAt         DateTime @updatedAt
+}
